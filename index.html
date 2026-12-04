@@ -1,0 +1,914 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Daymark — your to-do list</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --page: #f3f6fb;
+      --surface: #ffffff;
+      --ink: #17243b;
+      --muted: #718099;
+      --line: #e7ebf2;
+      --accent: #4968e8;
+      --accent-strong: #3453d2;
+      --accent-wash: #edf1ff;
+      --success: #25866b;
+      --focus: #8ca2ff;
+      --shadow: 0 18px 55px rgb(34 54 94 / 8%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 15px;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #111827;
+        --surface: #1b2535;
+        --ink: #edf2fb;
+        --muted: #a0acc0;
+        --line: #303c50;
+        --accent: #8da3ff;
+        --accent-strong: #a8b7ff;
+        --accent-wash: #293451;
+        --success: #69c5a5;
+        --focus: #bdc9ff;
+        --shadow: 0 18px 55px rgb(0 0 0 / 22%);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: 56px 20px 48px;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgb(73 104 232 / 8%), transparent 42rem),
+        var(--page);
+      color: var(--ink);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+
+    .app {
+      width: min(100%, 480px);
+      margin: 0 auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 42px;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 720;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .brand-mark svg { width: 17px; height: 17px; }
+
+    .intro { margin-bottom: 30px; }
+
+    h1 {
+      max-width: 420px;
+      margin: 0;
+      font-size: clamp(32px, 8vw, 42px);
+      font-weight: 720;
+      letter-spacing: -0.055em;
+      line-height: 1.12;
+    }
+
+    .subtitle {
+      margin: 11px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .list-card {
+      overflow: hidden;
+      border: 1px solid color-mix(in srgb, var(--line), transparent 12%);
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .list-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 19px 21px 16px;
+    }
+
+    .list-heading h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 670;
+      letter-spacing: -0.02em;
+    }
+
+    .task-count {
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      height: 3px;
+      margin: 0 21px 3px;
+      overflow: hidden;
+      border-radius: 4px;
+      background: var(--line);
+    }
+
+    .progress-fill {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--success);
+      transition: width 320ms cubic-bezier(.2,.8,.2,1);
+    }
+
+    .tasks {
+      margin: 0;
+      padding: 2px 21px 5px;
+      list-style: none;
+    }
+
+    .task {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr) 34px;
+      align-items: center;
+      gap: 12px;
+      min-height: 61px;
+      border-bottom: 1px solid var(--line);
+      animation: arrive 240ms ease-out both;
+    }
+
+    .task:last-child { border-bottom: 0; }
+
+    @keyframes arrive {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .check {
+      position: relative;
+      display: grid;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      place-items: center;
+      border: 1.5px solid #c5cede;
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+      transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+    }
+
+    .check:hover { border-color: var(--accent); transform: scale(1.05); }
+    .check:active { transform: scale(.92); }
+
+    .check svg {
+      width: 13px;
+      height: 13px;
+      overflow: visible;
+    }
+
+    .check path {
+      fill: none;
+      stroke: #fff;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 2.4;
+      stroke-dasharray: 20;
+      stroke-dashoffset: 20;
+      transition: stroke-dashoffset 220ms ease 40ms;
+    }
+
+    .task.is-done .check {
+      border-color: var(--success);
+      background: var(--success);
+      animation: check-pop 260ms cubic-bezier(.2,.9,.3,1.4);
+    }
+
+    .task.is-done .check path { stroke-dashoffset: 0; }
+
+    @keyframes check-pop {
+      45% { transform: scale(1.18); }
+      100% { transform: scale(1); }
+    }
+
+    .task-label {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      color: var(--ink);
+      transition: color 180ms ease, opacity 180ms ease;
+    }
+
+    .is-done .task-label {
+      color: var(--muted);
+      opacity: .76;
+      text-decoration: line-through;
+      text-decoration-thickness: 1px;
+      text-decoration-color: var(--muted);
+    }
+
+    .delete {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      place-items: center;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      opacity: .55;
+      transition: background 160ms ease, color 160ms ease, opacity 160ms ease;
+    }
+
+    .delete:hover {
+      background: var(--accent-wash);
+      color: var(--accent-strong);
+      opacity: 1;
+    }
+
+    .delete svg { width: 16px; height: 16px; }
+
+    .empty-state {
+      padding: 25px 8px 27px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .empty-state strong {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .add-form {
+      display: flex;
+      gap: 10px;
+      margin-top: 17px;
+    }
+
+    .add-form input {
+      width: 100%;
+      min-width: 0;
+      height: 50px;
+      padding: 0 16px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      outline: none;
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 2px 8px rgb(34 54 94 / 3%);
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .add-form input::placeholder { color: var(--muted); opacity: .8; }
+    .add-form input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent), transparent 82%);
+    }
+
+    .add-form button {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-width: 94px;
+      height: 50px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: 13px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 650;
+      cursor: pointer;
+      transition: background 160ms ease, transform 160ms ease;
+    }
+
+    .add-form button:hover { background: var(--accent-strong); }
+    .add-form button:active { transform: scale(.97); }
+    .add-form button svg { width: 16px; height: 16px; }
+
+    .storage-note {
+      min-height: 22px;
+      margin: 13px 2px 0;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .setup-panel {
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .setup-panel h2 {
+      margin: 0 0 7px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -.035em;
+    }
+
+    .setup-panel > p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .setup-panel label {
+      display: block;
+      margin: 13px 0 6px;
+      font-size: 13px;
+      font-weight: 620;
+    }
+
+    .setup-panel input {
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      outline: none;
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .setup-panel input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent), transparent 82%);
+    }
+
+    .setup-panel button, .setup-panel a.button-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 15px;
+      border: 0;
+      border-radius: 11px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 650;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .setup-panel button:hover, .setup-panel a.button-link:hover { background: var(--accent-strong); }
+    .setup-panel button:disabled { cursor: not-allowed; opacity: .55; }
+    .setup-panel .quiet-link {
+      display: inline-block;
+      margin-top: 15px;
+      color: var(--accent-strong);
+      font-size: 13px;
+    }
+
+    .setup-panel .fine-print {
+      margin: 16px 0 0;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    [hidden] { display: none !important; }
+
+    .share-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 15px;
+    }
+
+    .share-row input {
+      flex: 1;
+      min-width: 0;
+      height: 42px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--page);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .share-row button {
+      flex: 0 0 auto;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent-wash);
+      color: var(--accent-strong);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .share-row button:hover { filter: brightness(.97); }
+    .setup-panel[hidden], .list-card[hidden], .add-form[hidden] { display: none; }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 520px) {
+      body { padding: 32px 16px 36px; }
+      .brand { margin-bottom: 34px; }
+      .list-heading { padding-right: 17px; padding-left: 17px; }
+      .progress-track { margin-right: 17px; margin-left: 17px; }
+      .tasks { padding-right: 17px; padding-left: 17px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="brand" aria-label="Daymark">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 20 20" fill="none">
+          <path d="m4.5 10.3 3.4 3.3 7.6-7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      Daymark
+    </div>
+
+    <header class="intro">
+      <h1>Tasks, in sync.</h1>
+      <p class="subtitle">A little more done, together.</p>
+    </header>
+
+    <section class="setup-panel" id="config-panel" aria-labelledby="config-title" hidden>
+      <h2 id="config-title">Connect your shared list</h2>
+      <p>Run the setup SQL in your Supabase project's SQL Editor, then add its public connection details.</p>
+      <form id="config-form">
+        <label for="project-url">Project URL</label>
+        <input id="project-url" type="url" inputmode="url" placeholder="https://your-project.supabase.co" required>
+        <label for="publishable-key">Publishable key</label>
+        <input id="publishable-key" type="text" autocomplete="off" placeholder="sb_publishable_..." required>
+        <button type="submit" style="margin-top:16px">Connect</button>
+      </form>
+      <a class="quiet-link" href="supabase-setup.sql" target="_blank" rel="noopener">Open the Supabase setup SQL</a>
+      <p class="fine-print">The publishable key is intended for browser use. Never paste a secret or service-role key here. Each shared link grants edit access to anyone who has it.</p>
+    </section>
+
+    <section class="setup-panel" id="start-panel" aria-labelledby="start-title" hidden>
+      <h2 id="start-title">Start a shared list</h2>
+      <p>Create a private link you can send to anyone who should see and edit this list.</p>
+      <button id="create-list" type="button">Create shared list</button>
+      <p class="fine-print" id="hosting-note"></p>
+    </section>
+
+    <section class="list-card" id="list-panel" aria-labelledby="list-title" hidden>
+      <div class="list-heading">
+        <h2 id="list-title">Your tasks</h2>
+        <span class="task-count" id="task-count" aria-live="polite"></span>
+      </div>
+      <div class="progress-track" role="progressbar" aria-label="Tasks completed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <ul class="tasks" id="tasks" aria-label="To-do tasks"></ul>
+    </section>
+
+    <div class="share-row" id="share-row" hidden>
+      <input id="share-link" type="text" aria-label="Shared list link" readonly>
+      <button type="button" id="copy-link">Copy link</button>
+    </div>
+
+    <form class="add-form" id="add-form" hidden>
+      <label for="new-task" class="visually-hidden">Add a task</label>
+      <input id="new-task" name="task" type="text" maxlength="160" placeholder="What needs doing?" autocomplete="off" required>
+      <button type="submit">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        Add task
+      </button>
+    </form>
+    <p class="storage-note" id="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <style>
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script>
+    (() => {
+      const CONFIG_KEY = "daymark-supabase-config-v1";
+      const LOCAL_TASKS_KEY = "daymark-tasks-v1";
+      const starterTasks = [
+        { id: "starter-1", text: "Plan the week’s priorities", done: false },
+        { id: "starter-2", text: "Send the project update", done: false },
+        { id: "starter-3", text: "Take a proper lunch break", done: false }
+      ];
+      const list = document.getElementById("tasks");
+      const form = document.getElementById("add-form");
+      const input = document.getElementById("new-task");
+      const count = document.getElementById("task-count");
+      const progress = document.getElementById("progress");
+      const progressFill = document.getElementById("progress-fill");
+      const status = document.getElementById("status");
+      const configPanel = document.getElementById("config-panel");
+      const startPanel = document.getElementById("start-panel");
+      const listPanel = document.getElementById("list-panel");
+      const shareRow = document.getElementById("share-row");
+      const shareLink = document.getElementById("share-link");
+      const copyButton = document.getElementById("copy-link");
+      let config = null;
+      let room = null;
+      let client = null;
+      let tasks = [];
+      let lastTasksSnapshot = "";
+      let refreshTimer = null;
+      let isRefreshing = false;
+      let nextId = 1;
+
+      function setStatus(message, isError) {
+        status.textContent = message;
+        status.style.color = isError ? "#c2414b" : "";
+      }
+
+      function getLinkConfig() {
+        const params = new URLSearchParams(location.search);
+        const url = params.get("supabaseUrl");
+        const key = params.get("supabaseKey");
+        return url && key ? { url, key } : null;
+      }
+
+      function isValidConfig(value) {
+        if (!value || typeof value.url !== "string" || typeof value.key !== "string" || !value.key.trim()) {
+          return false;
+        }
+        try {
+          const parsed = new URL(value.url);
+          return parsed.protocol === "https:" &&
+            parsed.hostname.toLowerCase().endsWith(".supabase.co") &&
+            !parsed.username && !parsed.password && !parsed.search && !parsed.hash;
+        } catch (error) {
+          return false;
+        }
+      }
+
+      function loadConfig() {
+        try {
+          const fromLink = getLinkConfig();
+          if (isValidConfig(fromLink)) {
+            localStorage.setItem(CONFIG_KEY, JSON.stringify(fromLink));
+            return fromLink;
+          }
+          const saved = localStorage.getItem(CONFIG_KEY);
+          if (!saved) return null;
+          const parsed = JSON.parse(saved);
+          return isValidConfig(parsed) ? parsed : null;
+        } catch (error) {
+          setStatus("Could not read the saved Supabase settings. Re-enter them to continue.", true);
+          return null;
+        }
+      }
+
+      function getRoomFromHash() {
+        const match = location.hash.match(/^#([0-9a-f-]{36})\.([0-9a-f]{64})$/i);
+        return match ? { id: match[1], token: match[2] } : null;
+      }
+
+      async function hashToken(token) {
+        if (!window.crypto || !crypto.subtle) {
+          throw new Error("Secure random links need an HTTPS site (or localhost). Host this page on a secure site first.");
+        }
+        const bytes = new TextEncoder().encode(token);
+        const digest = await crypto.subtle.digest("SHA-256", bytes);
+        return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+      }
+
+      function randomHex(byteCount) {
+        const bytes = crypto.getRandomValues(new Uint8Array(byteCount));
+        return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+      }
+
+      function randomUuid() {
+        const hex = randomHex(16);
+        return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${((parseInt(hex[16], 16) & 3) | 8).toString(16)}${hex.slice(17, 20)}-${hex.slice(20)}`;
+      }
+
+      function makeClient(tokenHash) {
+        if (!window.supabase || typeof window.supabase.createClient !== "function") {
+          throw new Error("The Supabase client could not load. Check your internet connection and reload.");
+        }
+        return window.supabase.createClient(config.url, config.key, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+          global: { headers: { "x-share-token-hash": tokenHash } }
+        });
+      }
+
+      function setVisible(panel, visible) {
+        panel.hidden = !visible;
+      }
+
+      function configureView() {
+        setVisible(configPanel, !config);
+        setVisible(startPanel, Boolean(config) && !room);
+        setVisible(listPanel, Boolean(config) && Boolean(room));
+        setVisible(form, Boolean(config) && Boolean(room));
+        setVisible(shareRow, Boolean(config) && Boolean(room));
+        if (config && !room) {
+          const isLocalFile = location.protocol === "file:";
+          document.getElementById("create-list").disabled = isLocalFile;
+          document.getElementById("hosting-note").textContent = isLocalFile
+            ? "This file is open locally. To share it with others, publish index.html on an HTTPS static host first; the link must point to that hosted copy."
+            : "Anyone with the link can view, add, complete, and delete tasks. Keep the link private.";
+        }
+      }
+
+      function makeIconButton(label, path) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "delete";
+        button.setAttribute("aria-label", label);
+        button.innerHTML = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="${path}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        return button;
+      }
+
+      function render() {
+        const snapshot = JSON.stringify(tasks);
+        if (snapshot === lastTasksSnapshot) return;
+        lastTasksSnapshot = snapshot;
+        list.replaceChildren();
+
+        if (!tasks.length) {
+          const empty = document.createElement("li");
+          empty.className = "empty-state";
+          empty.innerHTML = "<strong>All clear for now.</strong>Add a task when something comes to mind.";
+          list.append(empty);
+        } else {
+          tasks.forEach(task => {
+            const item = document.createElement("li");
+            item.className = `task${task.is_complete ? " is-done" : ""}`;
+            const checkbox = document.createElement("button");
+            checkbox.type = "button";
+            checkbox.className = "check";
+            checkbox.setAttribute("role", "checkbox");
+            checkbox.setAttribute("aria-checked", String(task.is_complete));
+            checkbox.setAttribute("aria-label", `${task.is_complete ? "Mark as not done" : "Complete"}: ${task.text}`);
+            checkbox.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.3 8.2 3 3 6.4-6.5"/></svg>';
+            checkbox.addEventListener("click", () => toggleTask(task));
+
+            const label = document.createElement("span");
+            label.className = "task-label";
+            label.textContent = task.text;
+
+            const remove = makeIconButton(`Delete: ${task.text}`, "M5 6.5h10M8 6.5V5h4v1.5m-6.5 0 .6 8h6.8l.6-8M8.2 9v3.2m3.6-3.2v3.2");
+            remove.addEventListener("click", () => deleteTask(task));
+            item.append(checkbox, label, remove);
+            list.append(item);
+          });
+        }
+        const completed = tasks.filter(task => task.is_complete).length;
+        count.textContent = tasks.length ? `${completed} of ${tasks.length} complete` : "Nothing on your list";
+        const percentage = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
+        progress.setAttribute("aria-valuenow", String(percentage));
+        progressFill.style.width = `${percentage}%`;
+      }
+
+      async function fetchTasks(showErrors) {
+        if (!client || isRefreshing) return;
+        isRefreshing = true;
+        try {
+          const { data, error } = await client
+            .from("daymark_tasks")
+            .select("id,text,is_complete,created_at")
+            .eq("list_id", room.id)
+            .order("created_at", { ascending: true })
+            .order("id", { ascending: true });
+          if (error) throw error;
+          tasks = data || [];
+          render();
+          if (showErrors || status.style.color) {
+            setStatus("Changes are shared with everyone who has this link.");
+          }
+        } catch (error) {
+          setStatus(`Could not sync this shared list: ${error.message}`, true);
+        } finally {
+          isRefreshing = false;
+        }
+      }
+
+      async function toggleTask(task) {
+        setStatus("Saving…");
+        try {
+          const { error } = await client
+            .from("daymark_tasks")
+            .update({ is_complete: !task.is_complete })
+            .eq("id", task.id)
+            .eq("list_id", room.id);
+          if (error) throw error;
+          await fetchTasks(true);
+        } catch (error) {
+          setStatus(`Could not update task: ${error.message}`, true);
+        }
+      }
+
+      async function deleteTask(task) {
+        setStatus("Removing task…");
+        try {
+          const { error } = await client
+            .from("daymark_tasks")
+            .delete()
+            .eq("id", task.id)
+            .eq("list_id", room.id);
+          if (error) throw error;
+          await fetchTasks(true);
+        } catch (error) {
+          setStatus(`Could not delete task: ${error.message}`, true);
+        }
+      }
+
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        const text = input.value.trim();
+        if (!text) {
+          input.focus();
+          return;
+        }
+        form.querySelector("button[type=submit]").disabled = true;
+        setStatus("Adding task…");
+        client.from("daymark_tasks")
+          .insert({ list_id: room.id, text, is_complete: false })
+          .then(async ({ error }) => {
+            if (error) throw error;
+            input.value = "";
+            await fetchTasks(true);
+            input.focus();
+          })
+          .catch(error => setStatus(`Could not add task: ${error.message}`, true))
+          .finally(() => { form.querySelector("button[type=submit]").disabled = false; });
+      });
+
+      document.getElementById("config-form").addEventListener("submit", event => {
+        event.preventDefault();
+        const url = document.getElementById("project-url").value.trim().replace(/\/+$/, "");
+        const key = document.getElementById("publishable-key").value.trim();
+        if (!isValidConfig({ url, key })) {
+          setStatus("Enter a valid Supabase project URL and publishable key.", true);
+          return;
+        }
+        config = { url, key };
+        try {
+          localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+          location.search = `?supabaseUrl=${encodeURIComponent(url)}&supabaseKey=${encodeURIComponent(key)}`;
+        } catch (error) {
+          setStatus("Could not save your Supabase settings in this browser.", true);
+        }
+      });
+
+      document.getElementById("create-list").addEventListener("click", async () => {
+        if (location.protocol === "file:") {
+          setStatus("Host index.html on an HTTPS site before creating a shareable list.", true);
+          return;
+        }
+        const button = document.getElementById("create-list");
+        button.disabled = true;
+        try {
+          const token = randomHex(32);
+          const tokenHash = await hashToken(token);
+          const id = randomUuid();
+          client = makeClient(tokenHash);
+          const { error: createError } = await client
+            .from("daymark_lists")
+            .insert({ id, token_hash: tokenHash });
+          if (createError) throw createError;
+
+          let seed = starterTasks;
+          try {
+            const local = JSON.parse(localStorage.getItem(LOCAL_TASKS_KEY) || "null");
+            if (Array.isArray(local) && local.length) {
+              seed = local.filter(task => task && typeof task.text === "string").map(task => ({
+                text: task.text,
+                is_complete: Boolean(task.done)
+              }));
+            }
+          } catch (error) {
+            // Use the example tasks if the old local list cannot be read.
+          }
+          if (seed.length) {
+            const { error: seedError } = await client.from("daymark_tasks").insert(
+              seed.map(task => ({ list_id: id, text: task.text, is_complete: Boolean(task.is_complete ?? task.done) }))
+            );
+            if (seedError) throw seedError;
+          }
+          location.hash = `${id}.${token}`;
+        } catch (error) {
+          setStatus(`Could not create shared list: ${error.message}`, true);
+          button.disabled = false;
+        }
+      });
+
+      copyButton.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(shareLink.value);
+          copyButton.textContent = "Copied";
+          setStatus("Share link copied. Anyone with it can edit this list.");
+          window.setTimeout(() => { copyButton.textContent = "Copy link"; }, 1800);
+        } catch (error) {
+          shareLink.focus();
+          shareLink.select();
+          setStatus("Select and copy the share link. Anyone who has it can edit this list.");
+        }
+      });
+
+      async function openRoom(parsedRoom) {
+        room = parsedRoom;
+        const tokenHash = await hashToken(room.token);
+        client = makeClient(tokenHash);
+        configureView();
+        const appUrl = new URL(location.href);
+        appUrl.hash = `${room.id}.${room.token}`;
+        shareLink.value = appUrl.toString();
+        lastTasksSnapshot = "";
+        await fetchTasks(true);
+        if (refreshTimer) clearInterval(refreshTimer);
+        refreshTimer = window.setInterval(() => fetchTasks(false), 3500);
+      }
+
+      async function start() {
+        config = loadConfig();
+        room = getRoomFromHash();
+        configureView();
+        if (!config) return;
+        if (room) {
+          try {
+            await openRoom(room);
+          } catch (error) {
+            configureView();
+            setStatus(`Could not open this shared link: ${error.message}`, true);
+          }
+        } else {
+          const url = new URL(location.href);
+          url.searchParams.set("supabaseUrl", config.url);
+          url.searchParams.set("supabaseKey", config.key);
+          history.replaceState(null, "", url.toString());
+          configureView();
+        }
+      }
+
+      window.addEventListener("hashchange", () => {
+        if (refreshTimer) clearInterval(refreshTimer);
+        const parsed = getRoomFromHash();
+        if (parsed && config) openRoom(parsed).catch(error => setStatus(`Could not open this shared link: ${error.message}`, true));
+      });
+
+      start();
+    })();
+  </script>
+</body>
+</html>
